@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mizecraft — Прямые трансляции</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="dark-theme">
+
+    <header class="navbar">
+        <div class="nav-left">
+            <a href="#" class="logo-link" onclick="switchView('mainView')">
+                <img src="logo.png" alt="Mizecraft" class="logo-img" onerror="this.style.display='none'; document.getElementById('logo-fallback').style.display='inline-block';">
+                <span id="logo-fallback" class="logo-text">MIZECRAFT</span>
+            </a>
+            <nav class="nav-links">
+                <a href="#" class="active" id="navMain" onclick="switchView('mainView')">Главная</a>
+            </nav>
+        </div>
+
+        <div class="nav-center">
+            <input type="text" id="searchInput" placeholder="Поиск стримов и каналов..." oninput="renderStreams()">
+        </div>
+
+        <div class="nav-right">
+            <button class="theme-btn" id="themeBtn" onclick="toggleTheme()" title="Сменить тему"></button>
+            <div id="authSection" class="auth-buttons"></div>
+        </div>
+    </header>
+
+    <div class="main-layout">
+        <aside class="sidebar">
+            <h3>В эфире</h3>
+            <ul class="channel-list" id="sidebarChannels"></ul>
+        </aside>
+
+        <main class="content" id="mainView">
+            <section class="player-section">
+                <div class="video-container">
+                    <div class="video-wrapper">
+                        <span class="live-badge" id="liveBadge" style="display:block; background:#53535f;">НЕ В ЭФИРЕ</span>
+                        <video id="liveVideoPlayer" autoplay playsinline controls></video>
+                        <div class="video-placeholder" id="videoPlaceholder">
+                            <img id="streamCoverPreview" src="logo.png" alt="Mizecraft" style="max-height:110px; border-radius:12px; margin-bottom:12px;" onerror="this.style.display='none'">
+                            <h2 id="placeholderTitle">Выберите стрим для просмотра</h2>
+                            <p id="placeholderSub">Или откройте «Панель управления» в меню аккаунта справа сверху</p>
+                        </div>
+                    </div>
+
+                    <div class="stream-info">
+                        <div>
+                            <h2 id="infoTitle">Трансляция не выбрана</h2>
+                            <div style="display:flex; align-items:center; gap:10px; margin-top:4px;">
+                                <p class="category-tag" id="infoStreamer">@mizecraft</p>
+                                <span id="infoCategory" class="cat-pill" style="display:none;"></span>
+                            </div>
+                        </div>
+                        <div class="stream-stats">
+                            <span><strong id="infoViewers">0</strong> зрителей</span>
+                            <span><strong id="infoFans">0</strong> фанов</span>
+                            <button class="btn btn-primary" id="fanBtn" onclick="toggleFan()">Стать фаном</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="chat-container">
+                    <div class="chat-header">Чат трансляции</div>
+                    <div class="chat-messages" id="chatMessages"></div>
+                    <form class="chat-input-form" onsubmit="sendMessage(event)">
+                        <input type="text" id="chatInput" placeholder="Написать в чат..." required>
+                        <button type="submit" class="btn btn-primary">Чат</button>
+                    </form>
+                </div>
+            </section>
+
+            <section class="streams-grid-section">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                    <h3>Активные трансляции</h3>
+                    <div class="cat-filters" id="catFilters">
+                        <button class="btn btn-sm btn-primary" onclick="setCategoryFilter('all', this)">Все</button>
+                        <button class="btn btn-sm btn-secondary" onclick="setCategoryFilter('Minecraft', this)">Minecraft</button>
+                        <button class="btn btn-sm btn-secondary" onclick="setCategoryFilter('Общение', this)">Общение</button>
+                    </div>
+                </div>
+                <div class="streams-grid" id="streamsGrid"></div>
+            </section>
+        </main>
+        <main class="content" id="settingsView" style="display: none;">
+            <h2>Настройки аккаунта</h2>
+            <div class="dashboard-grid" style="max-width: 650px;">
+                <div class="dash-card">
+                    <h3>Профиль и Аватарка</h3>
+                    <div style="display:flex; align-items:center; gap:15px; margin: 15px 0;">
+                        <div id="settingsAvatarPreview" class="avatar" style="width:64px; height:64px; font-size:1.5rem;"></div>
+                        <div>
+                            <h3 id="settingsUsername">Никнейм</h3>
+                            <p style="color:var(--text-muted); font-size:0.85rem;">Фанов: <strong id="settingsFansCount">0</strong></p>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Загрузить новую аватарку</label>
+                        <input type="file" id="avatarFileInput" accept="image/*" onchange="handleAvatarUpload(event)">
+                    </div>
+                    <div class="form-group">
+                        <label>Новый пароль (оставьте пустым, если не меняете)</label>
+                        <input type="password" id="newPasswordInput" placeholder="Введите новый пароль">
+                    </div>
+                    <div style="display:flex; gap:10px; margin-top:15px;">
+                        <button class="btn btn-primary" onclick="saveAccountSettings()">Сохранить изменения</button>
+                        <button class="btn btn-danger" onclick="deleteMyAccount()">Удалить аккаунт</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <main class="content" id="verifyFormView" style="display: none;">
+            <h2>Заявка на синюю звезду верификации ★</h2>
+            <div class="dashboard-grid" style="max-width: 650px;">
+                <div class="dash-card">
+                    <h3>Анкета канала</h3>
+                    <form onsubmit="submitVerifyRequest(event)">
+                        <div class="form-group">
+                            <label>Ваш никнейм на Mizecraft</label>
+                            <input type="text" id="verNickInput" readonly style="opacity:0.7;">
+                        </div>
+                        <div class="form-group">
+                            <label>Кто ты?</label>
+                            <select id="verRoleSelect" onchange="toggleCustomRole()">
+                                <option value="Стример">Стример</option>
+                                <option value="Маркетинг с рекламой">Маркетинг с рекламой</option>
+                                <option value="Влогер">Влогер</option>
+                                <option value="custom">Другое (указать свой вариант)</option>
+                            </select>
+                        </div>
+                        <div class="form-group" id="verCustomRoleWrap" style="display:none;">
+                            <label>Укажите ваш вариант</label>
+                            <input type="text" id="verCustomRoleInput" placeholder="Например: Музыкант, Разработчик...">
+                        </div>
+                        <div class="form-group">
+                            <label>Ссылка на ваш YouTube / Telegram / TikTok</label>
+                            <input type="text" id="verLinkInput" placeholder="t.me/ваш_канал или youtube.com..." required>
+                        </div>
+                        <div class="form-group">
+                            <label>О чём ваши стримы и почему вам нужна верификация?</label>
+                            <textarea id="verReasonInput" rows="4" required style="width:100%; padding:8px; border-radius:5px; border:1px solid var(--border-color); background:var(--bg-main); color:var(--text-main);"></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary full-width">Отправить заявку</button>
+                    </form>
+                    <p style="margin-top:10px; font-size:0.82rem; color:var(--text-muted); text-align:center;">
+                        Обработка выполняется от 1 до 3 недель.
+                    </p>
+                    <p id="verStatusText" style="margin-top:12px; font-weight:600; color:var(--accent);"></p>
+                </div>
+            </div>
+        </main>
+
+        <main class="content" id="dashboardView" style="display: none;">
+            <h2>Панель управления каналом</h2>
+            <div class="dashboard-grid">
+                <div class="dash-card">
+                    <h3>Настройки эфира</h3>
+                    <div class="form-group">
+                        <label>Название трансляции</label>
+                        <input type="text" id="dashTitleInput" placeholder="Введите название стрима">
+                    </div>
+                    <div class="form-group">
+                        <label>Категория</label>
+                        <select id="dashCategorySelect">
+                            <option value="Minecraft">Minecraft</option>
+                            <option value="Общение">Общение</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Картинка (превью) стрима</label>
+                        <input type="file" id="dashCoverInput" accept="image/*" onchange="handleCoverUpload(event)">
+                    </div>
+                    <div class="form-group">
+                        <label>Источник захвата</label>
+                        <select id="dashSourceSelect">
+                            <option value="screen">Окно игры / Экран</option>
+                            <option value="camera">Веб-камера</option>
+                        </select>
+                    </div>
+                    <div style="display:flex; gap:10px; margin-top:15px; flex-wrap:wrap;">
+                        <button class="btn btn-primary" id="startStreamBtn" onclick="startStreamFromDash()">Запустить стрим</button>
+                        <button class="btn btn-secondary" onclick="updateStreamMeta()">Сохранить</button>
+                        <button class="btn btn-danger" id="stopStreamBtn" onclick="stopCurrentStream()" style="display:none;">Завершить</button>
+                    </div>
+                    <p id="peerIdInfo" style="margin-top:10px; font-size:0.85rem; color:var(--accent);"></p>
+                </div>
+
+                <div class="dash-card">
+                    <h3>Статистика и Фаны</h3>
+                    <div class="stats-row">
+                        <div class="stat-box"><span class="stat-num" id="dashViewers">0</span><span>Зрителей</span></div>
+                        <div class="stat-box"><span class="stat-num" id="dashFansCount">0</span><span>Фанов</span></div>
+                    </div>
+                    <h4 style="margin: 15px 0 8px;">Кто зафанился:</h4>
+                    <ul id="dashFansList" class="user-manage-list"></ul>
+                </div>
+
+                <div class="dash-card">
+                    <h3>Чат и Модерация стрима</h3>
+                    <div class="chat-messages" id="dashChatBox" style="height: 200px; border: 1px solid var(--border-color); border-radius:6px; margin-bottom:10px;"></div>
+                    <form class="chat-input-form" style="padding:0; border:none;" onsubmit="sendDashMessage(event)">
+                        <input type="text" id="dashChatInput" placeholder="Ответить в чат..." required>
+                        <button type="submit" class="btn btn-primary">Отправить</button>
+                    </form>
+                    <h4 style="margin: 15px 0 8px; font-size:0.9rem;">Модерация зрителей:</h4>
+                    <ul id="streamModList" class="user-manage-list"></ul>
+                </div>
+            </div>
+        </main>
+
+        <main class="content" id="adminView" style="display: none;">
+            <h2>Управление платформой Mizecraft</h2>
+            <div class="dash-card" style="margin-top:15px; margin-bottom:20px;">
+                <h3>Заявки на синюю звезду ★</h3>
+                <ul id="adminVerifyList" class="user-manage-list" style="max-height: 250px;"></ul>
+            </div>
+            <div class="dash-card">
+                <h3>Все пользователи Mizecraft</h3>
+                <ul id="adminUsersList" class="user-manage-list" style="max-height: 450px;"></ul>
+            </div>
+        </main>
+    </div>
+
+    <div class="modal-overlay" id="authModal">
+        <div class="modal-box">
+            <span class="close-btn" onclick="closeModal()">&times;</span>
+            <h2 id="modalTitle">Вход в Mizecraft</h2>
+            <form onsubmit="handleAuth(event)">
+                <div class="form-group">
+                    <label>Никнейм</label>
+                    <input type="text" id="usernameInput" required>
+                </div>
+                <div class="form-group">
+                    <label>Пароль</label>
+                    <input type="password" id="passwordInput" required>
+                </div>
+                <button type="submit" class="btn btn-primary full-width">Продолжить</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
